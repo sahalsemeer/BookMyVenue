@@ -16,7 +16,19 @@ const bookingSchema = new mongoose.Schema(
       type: Date,
       required: true,
     },
+    bookingType: {
+      type: String,
+      enum: ["hourly", "daily"],
+      required: true,
+    },
+    bookingTime: {
+      type: String,
+    },
     amount: {
+      type: Number,
+      required: true,
+    },
+    advanceAmount: {
       type: Number,
       required: true,
     },

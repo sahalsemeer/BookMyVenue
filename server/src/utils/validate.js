@@ -34,12 +34,13 @@ function UpdateVenueAllowedItems(data) {
 }
 
 function validateBookingData(data) {
-  console.log(data);
+  console.log(data,"data");
   if (!data) return false;
-  const { bookingDate, venueId, userId } = data;
-  if (!bookingDate || !venueId) {
+  const { bookingDate, bookingType, bookingTime, venueId } = data;
+  if (!bookingDate || !venueId || !["hourly", "daily"].includes(bookingType)) {
     return false;
   }
+  if (bookingType === "hourly" && !bookingTime) return false;
   if (!mongoose.Types.ObjectId.isValid(venueId)) {
      console.log("venueId");
     return false;

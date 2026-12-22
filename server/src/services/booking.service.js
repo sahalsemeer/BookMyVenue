@@ -1,13 +1,25 @@
 const { log } = require("node:console");
 const { default: mongoose } = require("mongoose");
+const crypto = require("crypto");
 const {
   Roles,
   CANCEL_DAY_LIMIT,
   REFUND_PERCENTAGE,
+  ADVANCE_PAYMENT_PERCENTAGE,
 } = require("../utils/constants");
+const razorpay = require("../config/razorpay");
 const refundModel = require("../models/refund");
+const venueModel = require("../models/venue");
+const bookingModel = require("../models/bookings");
 
-const createBooking = async ({ bookingDate, venueId, userId }) => {
+
+const createBooking = async ({
+  bookingDate,
+  bookingType,
+  bookingTime,
+  venueId,
+  userId,
+}) => {
   const venue = await venueModel.findById(venueId);
   if (!venue) {
     throw new Error("Venue Doesn't exists!");
@@ -20,11 +32,19 @@ const createBooking = async ({ bookingDate, venueId, userId }) => {
   if (bookingExists) {
     throw new Error("Already booked on this date.");
   }
+  const amount =
+    bookingType === "hourly"
+      ? venue.pricePerHour *
+        (Number(venue.availability.slotDuration || 60) / 60)
+      : venue.pricePerDay;
   const booking = new bookingModel({
     userId,
     venueId,
     bookingDate,
-    amount: venue.price,
+    bookingType,
+    bookingTime,
+    amount,
+    advanceAmount: amount * ADVANCE_PAYMENT_PERCENTAGE,
   });
 
   await booking.save();
@@ -43,7 +63,7 @@ const createPaymentOrder = async (bookingId, id) => {
     throw new Error("Booking is no longer eligible for payment.");
   }
   const order = await razorpay.orders.create({
-    amount: booking.amount * 100,
+    amount: booking.advanceAmount * 100,
     currency: "INR",
     receipt: `BKD : ${booking._id.toString()}`,
   });
@@ -80,6 +100,9 @@ const verifyPaymentOrder = async ({
     .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
     .update(`${orderId}|${paymentId}`)
     .digest("hex");
+  
+    console.log("hashedSignature", hashedSignature);
+    console.log("signature", signature);
 
   if (hashedSignature !== signature) {
     throw new Error("invalid credentials!");
@@ -102,10 +125,19 @@ const getMyBookingsById = async (bookingId, userId) => {
   });
 };
 
-const   cancelBookingByUser = async (userId, bookingId) => {
-  const booking = await bookingModel.findOne(
-    { _id: bookingId, userId, status: "confirmed" },
-  );
+const getBookingSummary = async (bookingId, userId) => {
+  return await bookingModel
+    .findOne({ _id: bookingId, userId })
+    .populate("venueId", "name location city state photos availability")
+    .lean();
+};
+
+const cancelBookingByUser = async (userId, bookingId) => {
+  const booking = await bookingModel.findOne({
+    _id: bookingId,
+    userId,
+    status: "confirmed",
+  });
   if (!booking) {
     throw new Error("Booking not found or access denied.!");
   }
@@ -143,7 +175,7 @@ const   cancelBookingByUser = async (userId, bookingId) => {
     await refundDB.save({ session });
 
     const updatedBooking = await bookingModel.findOneAndUpdate(
-      {_id: bookingId, status:'confirmed'},
+      { _id: bookingId, status: "confirmed" },
       {
         status: "cancelled",
         // cancelReason: reason,
@@ -269,6 +301,7 @@ module.exports = {
   verifyPaymentOrder,
   getMyBookings,
   getMyBookingsById,
+  getBookingSummary,
   cancelBookingByUser,
   getOwnerBooking,
   getOwnerBookingByID,

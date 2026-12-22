@@ -11,6 +11,8 @@ const createBooking = async (req, res, next) => {
     const bookingData = {
       userId: req.user.id,
       bookingDate: req.body.bookingDate,
+      bookingType: req.body.bookingType,
+      bookingTime: req.body.bookingTime,
       venueId: req.body.venueId,
     };
     console.log(bookingData);
@@ -101,6 +103,28 @@ const getMyBookingsById = async (req, res, next) => {
   }
 };
 
+const getBookingSummary = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Invalid Booking ID!" });
+    }
+
+    const booking = await bookingService.getBookingSummary(id, req.user.id);
+
+    if (!booking) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Booking not found!" });
+    }
+    res.status(200).json({ booking });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const cancelBookingByUser = async (req, res, next) => {
   try {
     const userId = req.user.id;
@@ -112,13 +136,11 @@ const cancelBookingByUser = async (req, res, next) => {
         .json({ success: false, message: "invalid request!" });
     }
     const result = await bookingService.cancelBookingByUser(userId, bookingId);
-    res
-      .status(200)
-      .json({
-        success: true,
-        message: "Booking Succesfully Cancelled!",
-        data: result,
-      });
+    res.status(200).json({
+      success: true,
+      message: "Booking Succesfully Cancelled!",
+      data: result,
+    });
   } catch (error) {
     next(error);
   }
@@ -173,12 +195,10 @@ const cancelBookingByOwner = async (req, res, next) => {
         .json({ sucess: false, message: "invalid request" });
     }
     const cancel = await bookingService.cancelBookingByOwner(data);
-    res
-      .status(200)
-      .json({
-        success: true,
-        result: { message: "Booking Cancelled Succesfully!", data: cancel },
-      });
+    res.status(200).json({
+      success: true,
+      result: { message: "Booking Cancelled Succesfully!", data: cancel },
+    });
   } catch (error) {
     next(error);
   }
@@ -190,6 +210,7 @@ module.exports = {
   verifyPaymentOrder,
   getMyBookings,
   getMyBookingsById,
+  getBookingSummary,
   cancelBookingByUser,
   getOwnerBooking,
   getOwnerBookingByID,

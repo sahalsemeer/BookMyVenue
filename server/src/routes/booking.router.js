@@ -3,7 +3,8 @@ const router = express.Router();
 const {userAuth} = require('../middleware/auth.middleware')
 const {authorize} = require('../middleware/role.middleware')
 const bookingController = require('../controllers/booking.controller');
-const Roles = require('../utils/constants')
+const {Roles} = require('../utils/constants')
+
 
 
 
@@ -13,6 +14,7 @@ router.post('/payments/create-order',userAuth,authorize(Roles.CUSTOMER),bookingC
 router.post('/payments/verify-order',userAuth,authorize(Roles.CUSTOMER),bookingController.verifyPaymentOrder)
 router.get('/bookings',userAuth,authorize(Roles.CUSTOMER),bookingController.getMyBookings)
 router.get('/bookings/:id',userAuth,authorize(Roles.CUSTOMER),bookingController.getMyBookingsById)
+router.get('/booking/:id',userAuth,authorize(Roles.CUSTOMER),bookingController.getBookingSummary)
 router.post('/bookings/:id/cancel',userAuth,authorize(Roles.CUSTOMER),bookingController.cancelBookingByUser)
 
 
