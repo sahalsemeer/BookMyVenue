@@ -6,22 +6,13 @@ import SiteNavbar from "../../../components/layout/SiteNavbar.jsx";
 import { Button, Spinner } from "../../../components/ui/index.js";
 import api from "../../../services/api.js";
 import {
+  formatBookingCurrency,
+  formatBookingDate,
+} from "../utils/bookingUtils.js";
+import {
   formatTime,
   parseTimeToMinutes,
 } from "../../home/utils/bookingUtils.js";
-
-const inrFormatter = new Intl.NumberFormat("en-IN", {
-  style: "currency",
-  currency: "INR",
-  maximumFractionDigits: 0,
-});
-
-const dateFormatter = new Intl.DateTimeFormat("en-IN", {
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-});
 
 function BookingSummaryPage() {
   const { bookingId } = useParams();
@@ -139,7 +130,7 @@ function BookingSummaryPage() {
               ...current,
               booking: { ...current.booking, status: "confirmed" },
             }));
-            navigate(`/bookings/${bookingId}/summary`, { replace: true });
+           navigate(`/bookings`, { replace: true });
           } catch {
             try {
               const statusResponse = await api.get(`/booking/${bookingId}`);
@@ -149,7 +140,7 @@ function BookingSummaryPage() {
                 setPaymentMessage(
                   "Payment successful. Your booking is confirmed.",
                 );
-                navigate(`/bookings/${bookingId}/summary`, { replace: true });
+                
               } else {
                 setPaymentError(
                   "Payment was received, but confirmation is still pending. Please check your booking status before retrying.",
@@ -183,6 +174,7 @@ function BookingSummaryPage() {
         );
       });
       razorpay.open();
+      
     } catch (error) {
       checkoutActive.current = false;
       setIsPaying(false);
@@ -252,7 +244,7 @@ function BookingSummaryPage() {
                 <dt>Booking date</dt>
                 <dd>
                   {date && !Number.isNaN(date.getTime())
-                    ? dateFormatter.format(date)
+                    ? formatBookingDate(date)
                     : "Not listed"}
                 </dd>
               </div>
@@ -272,14 +264,14 @@ function BookingSummaryPage() {
                 <dt>Amount</dt>
                 <dd>
                   {Number.isFinite(Number(booking.amount))
-                    ? inrFormatter.format(booking.amount)
+                    ? formatBookingCurrency(booking.amount)
                     : "Not listed"}
                 </dd>
               </div>
               {booking.advanceAmount != null && (
                 <div className="booking-summary__detail booking-summary__detail--advance">
                   <dt>Advance amount</dt>
-                  <dd>{inrFormatter.format(booking.advanceAmount)}</dd>
+                  <dd>{formatBookingCurrency(booking.advanceAmount)}</dd>
                 </div>
               )}
             </dl>

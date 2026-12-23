@@ -12,18 +12,10 @@ import {
   parseDateKey,
   parseTimeToMinutes,
 } from "../../features/home/utils/bookingUtils.js";
-
-const inrFormatter = new Intl.NumberFormat("en-IN", {
-  style: "currency",
-  currency: "INR",
-  maximumFractionDigits: 0,
-});
-const dateFormatter = new Intl.DateTimeFormat("en-IN", {
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-});
+import {
+  formatBookingCurrency,
+  formatBookingDate,
+} from "../../features/booking/utils/bookingUtils.js";
 
 function BookingPanel({ venue }) {
   const navigate = useNavigate();
@@ -51,9 +43,9 @@ function BookingPanel({ venue }) {
         : false;
   const selectedRate =
     bookingType === "daily"
-      ? `${inrFormatter.format(venue.pricePerDay)} / day`
+      ? `${formatBookingCurrency(venue.pricePerDay)} / day`
       : bookingType === "hourly"
-        ? `${inrFormatter.format(venue.pricePerHour)} / hour`
+        ? `${formatBookingCurrency(venue.pricePerHour)} / hour`
         : "";
 
   function handleBookingTypeChange(nextType) {
@@ -218,7 +210,7 @@ function BookingPanel({ venue }) {
                   </h3>
                   {selectedDate && (
                     <span>
-                      {inrFormatter.format(venue.pricePerHour)} / hour
+                      {formatBookingCurrency(venue.pricePerHour)} / hour
                     </span>
                   )}
                 </div>
@@ -273,7 +265,7 @@ function BookingPanel({ venue }) {
       <div className="booking-panel__footer">
         {chosenDate && (
           <p className="booking-panel__summary">
-            <strong>{dateFormatter.format(chosenDate)}</strong>
+            <strong>{formatBookingDate(chosenDate)}</strong>
             {bookingType === "daily" && <span>Full day</span>}
             {bookingType === "hourly" && selectedSlot && (
               <span>{selectedSlot.label}</span>

@@ -12,7 +12,6 @@ const refundModel = require("../models/refund");
 const venueModel = require("../models/venue");
 const bookingModel = require("../models/bookings");
 
-
 const createBooking = async ({
   bookingDate,
   bookingType,
@@ -100,9 +99,9 @@ const verifyPaymentOrder = async ({
     .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
     .update(`${orderId}|${paymentId}`)
     .digest("hex");
-  
-    console.log("hashedSignature", hashedSignature);
-    console.log("signature", signature);
+
+  console.log("hashedSignature", hashedSignature);
+  console.log("signature", signature);
 
   if (hashedSignature !== signature) {
     throw new Error("invalid credentials!");
@@ -115,14 +114,23 @@ const verifyPaymentOrder = async ({
 };
 
 const getMyBookings = async (userId) => {
-  return await bookingModel.find({ userId });
+  return await bookingModel
+    .find({ userId })
+    .populate(
+      "venueId",
+      "name location city state photos availability capacity",
+    )
+    .lean();
 };
 
 const getMyBookingsById = async (bookingId, userId) => {
-  return await bookingModel.findOne({
-    _id: bookingId,
-    userId,
-  });
+  return await bookingModel
+    .findOne({
+      _id: bookingId,
+      userId,
+    })
+    .populate("venueId", "name location city state photos availability")
+    .lean();
 };
 
 const getBookingSummary = async (bookingId, userId) => {
